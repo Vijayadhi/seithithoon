@@ -30,3 +30,7 @@ services:
         sync: false
       - key: SMTP_ENABLED
         value: "false"
+      - key: MALWARE_SCANNER_URL
+        sync: false
+      - key: MALWARE_SCANNER_SECRET
+        sync: false

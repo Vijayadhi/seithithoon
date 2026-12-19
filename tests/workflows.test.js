@@ -8,6 +8,7 @@ import sharp from "sharp";
 import jwt from "jsonwebtoken";
 import { readFile } from "node:fs/promises";
 import net from "node:net";
+import http from "node:http";
 import jsQR from "jsqr";
 import { createApp } from "../server/app.js";
 import { loadConfig } from "../server/config.js";
@@ -611,6 +612,50 @@ test("antivirus INSTREAM integration fails closed on detected threats and missin
       }),
       /failed the security scan/,
     );
+  } finally {
+    await new Promise((resolve) => scanner.close(resolve));
+  }
+});
+test("antivirus HTTPS integration signs files and fails closed on threats", async () => {
+  const scannerSecret = crypto.randomBytes(32).toString("hex");
+  let receivedSignature = "";
+  const scanner = http.createServer((req, res) => {
+    const chunks = [];
+    req.on("data", (chunk) => chunks.push(chunk));
+    req.on("end", () => {
+      const body = Buffer.concat(chunks);
+      const timestamp = req.headers["x-scan-timestamp"];
+      const nonce = req.headers["x-scan-nonce"];
+      const expectedAuthorization = crypto
+        .createHmac("sha256", scannerSecret)
+        .update(`auth.${timestamp}.${nonce}`)
+        .digest("hex");
+      assert.equal(
+        req.headers["x-scan-authorization"],
+        expectedAuthorization,
+      );
+      receivedSignature = crypto
+        .createHmac("sha256", scannerSecret)
+        .update(
+          `${timestamp}.${nonce}.${crypto.createHash("sha256").update(body).digest("hex")}`,
+        )
+        .digest("hex");
+      assert.equal(req.headers["x-scan-signature"], receivedSignature);
+      res.writeHead(422, { "content-type": "application/json" });
+      res.end(JSON.stringify({ clean: false }));
+    });
+  });
+  await new Promise((resolve) => scanner.listen(0, "127.0.0.1", resolve));
+  try {
+    await assert.rejects(
+      scan(Buffer.from("test"), {
+        ...config,
+        scannerUrl: `http://127.0.0.1:${scanner.address().port}`,
+        scannerSecret,
+      }),
+      /failed the security scan/,
+    );
+    assert.equal(receivedSignature.length, 64);
   } finally {
     await new Promise((resolve) => scanner.close(resolve));
   }

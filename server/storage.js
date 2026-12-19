@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import net from "node:net";
+import crypto from "node:crypto";
 import sharp from "sharp";
 import { fileTypeFromBuffer } from "file-type";
 import mammoth from "mammoth";
@@ -65,6 +66,43 @@ async function validateDocxArchive(buffer) {
   });
 }
 export async function scan(buffer, config) {
+  if (config.scannerUrl) {
+    if (!config.scannerSecret || config.scannerSecret.length < 32)
+      throw fail(503, "Document scanning is unavailable.");
+    const timestamp = String(Math.floor(Date.now() / 1000));
+    const nonce = crypto.randomBytes(16).toString("hex");
+    const digest = crypto.createHash("sha256").update(buffer).digest("hex");
+    const authorization = crypto
+      .createHmac("sha256", config.scannerSecret)
+      .update(`auth.${timestamp}.${nonce}`)
+      .digest("hex");
+    const signature = crypto
+      .createHmac("sha256", config.scannerSecret)
+      .update(`${timestamp}.${nonce}.${digest}`)
+      .digest("hex");
+    let response;
+    try {
+      response = await fetch(`${config.scannerUrl}/scan`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/octet-stream",
+          "content-length": String(buffer.length),
+          "x-scan-timestamp": timestamp,
+          "x-scan-nonce": nonce,
+          "x-scan-authorization": authorization,
+          "x-scan-signature": signature,
+        },
+        body: buffer,
+        signal: AbortSignal.timeout(90000),
+      });
+    } catch {
+      throw fail(503, "Document scanning is unavailable. Please try again.");
+    }
+    if (response.ok) return;
+    if (response.status === 422)
+      throw fail(422, "The uploaded file failed the security scan.");
+    throw fail(503, "Document scanning is unavailable. Please try again.");
+  }
   if (!config.clamHost) {
     if (config.production) throw fail(503, "Document scanning is unavailable.");
     return;

@@ -31,5 +31,7 @@ export function loadConfig(env = process.env) {
     smtpFrom: env.SMTP_FROM || "Seithi Thoon <noreply@example.com>",
     clamHost: env.CLAMAV_HOST,
     clamPort: Number(env.CLAMAV_PORT || 3310),
+    scannerUrl: env.MALWARE_SCANNER_URL?.replace(/\/$/, ""),
+    scannerSecret: env.MALWARE_SCANNER_SECRET,
   };
 }

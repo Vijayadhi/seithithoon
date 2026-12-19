@@ -31,9 +31,11 @@ Use a provider and port supported by your Render compute plan. Account
 approval, emailed password resets and creation of accounts with emailed
 credentials are unavailable while email is disabled.
 
-To enable production uploads, set `CLAMAV_HOST` to a reachable private
-ClamAV host and `CLAMAV_PORT` if it differs from the default of 3310.
-Production rejects uploads when a scanner is unavailable.
+Production uploads use the authenticated Cloud Run scanner documented in
+`deploy/GCP-ANTIVIRUS.md`. Set `MALWARE_SCANNER_URL` to its HTTPS URL and set
+`MALWARE_SCANNER_SECRET` to the same generated secret used by Cloud Run. Never
+put the secret in Git. Production rejects uploads whenever the scanner is
+unavailable or authentication fails.
 
 ## Vercel
 
