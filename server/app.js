@@ -222,7 +222,9 @@ export function createApp(config) {
     }
     res.status(202).json({
       message:
-        "Thank you for your interest. If this is a new application, a confirmation email will be sent shortly. We will contact you back soon.",
+        config.mailEnabled === false
+          ? "Thank you for your interest. Our team will review your application."
+          : "Thank you for your interest. If this is a new application, a confirmation email will be sent shortly. We will contact you back soon.",
     });
   });
   app.post("/api/auth/login", loginLimit, async (req, res) => {
@@ -245,6 +247,8 @@ export function createApp(config) {
     res.json({ user: memberView(user), csrfToken });
   });
   app.post("/api/auth/forgot-password", loginLimit, async (req, res) => {
+    if (config.mailEnabled === false)
+      throw fail(503, "Email delivery is currently unavailable.");
     const identifier = String(req.body.identifier || "")
       .trim()
       .slice(0, 254);
@@ -638,6 +642,8 @@ export function createApp(config) {
     res.type("png").send(await memberQr(user.verificationId, config));
   });
   app.post("/api/admin/users/:id/approve", async (req, res) => {
+    if (config.mailEnabled === false)
+      throw fail(503, "Email delivery is currently unavailable.");
     const designation = String(req.body.designation || "").trim();
     if (!designation || designation.length > 100)
       throw fail(400, "Enter a designation.");
@@ -704,6 +710,8 @@ export function createApp(config) {
     res.json(memberView(user));
   });
   app.post("/api/admin/users/:id/reset-password", async (req, res) => {
+    if (config.mailEnabled === false)
+      throw fail(503, "Email delivery is currently unavailable.");
     await mongoose.connection.transaction(async (session) => {
       const user = await User.findOne({
         _id: objectId(req.params.id),
@@ -730,6 +738,8 @@ export function createApp(config) {
     });
   });
   app.post("/api/admin/users", documentFields, async (req, res) => {
+    if (config.mailEnabled === false)
+      throw fail(503, "Email delivery is currently unavailable.");
     const data = applicationSchema.parse({
       ...req.body,
       consent: req.body.consent === "true",
@@ -899,6 +909,8 @@ export function createApp(config) {
     );
   });
   app.post("/api/admin/mail/:id/retry", async (req, res) => {
+    if (config.mailEnabled === false)
+      throw fail(503, "Email delivery is currently unavailable.");
     const job = await MailJob.findOneAndUpdate(
       { _id: objectId(req.params.id), status: "failed" },
       { $set: { status: "queued", attempts: 0, nextAttempt: new Date() } },

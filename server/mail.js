@@ -2,6 +2,7 @@ import nodemailer from "nodemailer";
 import { MailJob } from "./models.js";
 import { encrypt, decrypt } from "./security.js";
 export async function enqueueMail(config, user, kind, subject, text, session) {
+  if (config.mailEnabled === false) return;
   const job = new MailJob({
     userId: user._id,
     kind,

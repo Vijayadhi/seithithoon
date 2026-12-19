@@ -11,13 +11,13 @@ await Settings.updateOne(
   { $setOnInsert: { name: "Seithi Thoon" } },
   { upsert: true },
 );
-const stopMail = startMailWorker(config);
+const stopMail = config.mailEnabled ? startMailWorker(config) : undefined;
 const server = createApp(config).listen(config.port, () =>
   console.log(`Seithi Thoon API ready on port ${config.port}`),
 );
 for (const signal of ["SIGTERM", "SIGINT"])
   process.on(signal, () => {
-    stopMail();
+    stopMail?.();
     server.close(async () => {
       await mongoose.disconnect();
       process.exit(0);
