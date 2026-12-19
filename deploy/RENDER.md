@@ -8,8 +8,7 @@ images, QR verification and the React frontend remain on one origin.
 
 Set `APP_ORIGIN` to the final HTTPS URL without a trailing slash. Set
 `MONGODB_URI` to the MongoDB Atlas application connection string. Add unique
-production admin credentials, SMTP credentials and a reachable private ClamAV
-host. Generate `JWT_SECRET` as at least 64 random characters and
+production admin credentials. Generate `JWT_SECRET` as at least 64 random characters and
 `DATA_ENCRYPTION_KEY` as exactly 32 random bytes encoded as 64 hexadecimal
 characters. Keep the encryption key backed up separately: changing it makes
 encrypted identity files and queued mail unreadable.
@@ -21,6 +20,20 @@ It never overwrites an existing account.
 The Blueprint uses Render's `checksPass` deployment trigger. Each push to
 `main` runs the GitHub audit, integration tests and production build; Render
 deploys only after those checks pass. No deploy hook secret is required.
+
+## Optional services
+
+The default Blueprint disables automatic email. To enable it, set
+`SMTP_ENABLED` to `"true"` in the Blueprint and configure `SMTP_HOST`,
+`SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS` and `SMTP_FROM` in
+the service's Render Environment settings as required by your provider.
+Use a provider and port supported by your Render compute plan. Account
+approval, emailed password resets and creation of accounts with emailed
+credentials are unavailable while email is disabled.
+
+To enable production uploads, set `CLAMAV_HOST` to a reachable private
+ClamAV host and `CLAMAV_PORT` if it differs from the default of 3310.
+Production rejects uploads when a scanner is unavailable.
 
 ## Vercel
 
