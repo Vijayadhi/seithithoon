@@ -10,8 +10,6 @@ export function loadConfig(env = process.env) {
   const origin = new URL(env.APP_ORIGIN || "http://localhost:5173").origin;
   if (production && !origin.startsWith("https://"))
     throw new Error("Production requires an HTTPS APP_ORIGIN.");
-  if (production && (!env.SMTP_HOST || !env.CLAMAV_HOST))
-    throw new Error("Production requires SMTP_HOST and CLAMAV_HOST.");
   return {
     production,
     port: Number(env.PORT || 4000),
@@ -20,6 +18,8 @@ export function loadConfig(env = process.env) {
     jwtSecret: env.JWT_SECRET,
     encryptionKey: Buffer.from(env.DATA_ENCRYPTION_KEY, "hex"),
     trustProxy: Number(env.TRUST_PROXY || 0),
+    mailEnabled:
+      env.SMTP_ENABLED !== "false" && (!production || Boolean(env.SMTP_HOST?.trim())),
     smtp: {
       host: env.SMTP_HOST || "127.0.0.1",
       port: Number(env.SMTP_PORT || 1025),
