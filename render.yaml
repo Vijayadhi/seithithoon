@@ -28,19 +28,5 @@ services:
         sync: false
       - key: ADMIN_NAME
         sync: false
-      - key: SMTP_HOST
-        sync: false
-      - key: SMTP_PORT
-        value: 587
-      - key: SMTP_SECURE
-        value: false
-      - key: SMTP_USER
-        sync: false
-      - key: SMTP_PASS
-        sync: false
-      - key: SMTP_FROM
-        sync: false
-      - key: CLAMAV_HOST
-        sync: false
-      - key: CLAMAV_PORT
-        value: 3310
+      - key: SMTP_ENABLED
+        value: "false"
