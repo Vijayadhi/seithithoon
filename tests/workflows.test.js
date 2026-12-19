@@ -559,7 +559,9 @@ test("PDF editions preserve bytes and DOCX conversion removes active links", asy
       .field("category", "Culture")
       .field("published", "true")
       .attach("cover", cover, "cover.png");
-  const pdfBytes = await readFile("docs/Navatkudah sivan temple.pdf");
+  const pdfBytes = Buffer.from(
+    "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n",
+  );
   const pdf = await publish()
     .attach("document", pdfBytes, "edition.pdf")
     .expect(201);
