@@ -1,0 +1,96 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    init: true
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      APP_ORIGIN: https://${DOMAIN:?Set DOMAIN in .env}
+      MONGODB_URI: mongodb://seithithoon:${MONGO_APP_PASSWORD:?Set a hex MONGO_APP_PASSWORD}@mongo:27017/seithithoon?replicaSet=rs0&authSource=seithithoon
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
+      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY:?Set DATA_ENCRYPTION_KEY}
+      SMTP_HOST: ${SMTP_HOST:?Set SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:?Set SMTP_FROM}
+      CLAMAV_HOST: clamav
+      CLAMAV_PORT: 3310
+      TRUST_PROXY: 1
+    depends_on:
+      mongo:
+        condition: service_healthy
+      clamav:
+        condition: service_started
+    networks: [private, outbound]
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    healthcheck:
+      test:
+        [
+          CMD,
+          node,
+          -e,
+          "fetch('http://127.0.0.1:4000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+  mongo:
+    image: mongo:8.0
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?Set MONGO_ROOT_PASSWORD}
+      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:?Set MONGO_APP_PASSWORD}
+    entrypoint: [bash, /scripts/mongo-entrypoint.sh]
+    volumes:
+      - mongo-data:/data/db
+      - mongo-config:/data/configdb
+      - ./deploy/mongo-entrypoint.sh:/scripts/mongo-entrypoint.sh:ro
+      - ./deploy/mongo-init.js:/docker-entrypoint-initdb.d/01-app.js:ro
+    networks: [private]
+    healthcheck:
+      test:
+        [
+          CMD,
+          mongosh,
+          --quiet,
+          --eval,
+          "const a=db.getSiblingDB('admin');a.auth(process.env.MONGO_INITDB_ROOT_USERNAME,process.env.MONGO_INITDB_ROOT_PASSWORD);try{if(!rs.status().ok)quit(1)}catch(e){if(e.code===94){rs.initiate({_id:'rs0',members:[{_id:0,host:'mongo:27017'}]});quit(1)}else{quit(1)}}",
+        ]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 30s
+  clamav:
+    image: clamav/clamav:stable
+    restart: unless-stopped
+    volumes: [clamav-data:/var/lib/clamav]
+    networks: [private, outbound]
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on: [app]
+    networks: [outbound]
+networks:
+  private:
+    internal: true
+  outbound:
+volumes:
+  mongo-data:
+  mongo-config:
+  clamav-data:
+  caddy-data:
+  caddy-config:

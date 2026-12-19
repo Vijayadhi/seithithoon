@@ -1,0 +1,10 @@
+{
+  "name": "Seithi Thoon Press & Media",
+  "short_name": "Seithi Thoon",
+  "description": "Independent Tamil journalism and community-rooted reporting.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#b70d21",
+  "icons": [{ "src": "/brand-logo.jpg", "sizes": "any", "type": "image/jpeg", "purpose": "any" }]
+}
