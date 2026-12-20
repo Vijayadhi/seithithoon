@@ -343,7 +343,7 @@ test("hero selection is applied, and deactivation revokes sessions, public card 
     .send({ status: "active" })
     .expect(200);
 });
-test("JWT expires after five minutes and idle sessions expire server-side after two minutes", async () => {
+test("JWT and server sessions expire after fifteen minutes of inactivity", async () => {
   const loginResponse = await post(member, "/api/auth/login")
     .send({
       identifier: data.email,
@@ -354,12 +354,13 @@ test("JWT expires after five minutes and idle sessions expire server-side after 
   const cookie = loginResponse.headers["set-cookie"][0],
     token = cookie.match(/session=([^;]+)/)[1],
     payload = jwt.decode(token);
-  assert.equal(payload.exp - payload.iat, 300);
+  assert.equal(payload.exp - payload.iat, 900);
   assert.match(cookie, /HttpOnly/);
   assert.match(cookie, /SameSite=Strict/);
+  assert.match(cookie, /Max-Age=900/);
   await Session.updateOne(
     { _id: payload.sid },
-    { $set: { lastActivity: new Date(Date.now() - 121000) } },
+    { $set: { lastActivity: new Date(Date.now() - 901000) } },
   );
   await post(member, "/api/auth/activity", memberCsrf).expect(401);
   memberCsrf = await login(

@@ -52,7 +52,7 @@ The card QR stores only an opaque verification URL. The lookup returns an explic
 
 ## Scope and follow-up choices
 
-- The interpretation of “JWT timeout of 5 mins, only if no activities for past 2 mins” is a five-minute token with active renewal and a stricter two-minute idle session, plus an eight-hour absolute cap. This is documented in sign-in and enforced server-side.
+- Authenticated sessions expire after 15 minutes without user activity. Active browser sessions renew both the signed JWT cookie and the server-side idle timestamp, while an eight-hour absolute server-side cap remains as a defense against indefinitely persistent sessions.
 - News documents retain their reading aspect ratio. Covers use a fixed 16:9 presentation; passport photographs use 3:4. Large image exports must be resized before uploading; arbitrary HTML/SVG uploads are not accepted.
 - Admin review currently assigns/updates designation, controls lifecycle, and shows submitted details. Correcting submitted biographical details and handling erasure requests require an authorized database maintenance workflow; no general-purpose profile editing/deletion interface is included.
 - Approving membership is the publication's decision, not government accreditation or Aadhaar verification. The public card explicitly makes this distinction.

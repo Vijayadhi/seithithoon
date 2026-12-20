@@ -274,11 +274,12 @@ function Seo() {
 }
 
 function Providers({ children }) {
+  const sessionIdleSeconds = 15 * 60;
   const settingsResource = useResource("/public/settings");
   const [user, setUser] = useState(null),
     [ready, setReady] = useState(false),
     [sessionMessage, setSessionMessage] = useState(""),
-    [remaining, setRemaining] = useState(120);
+    [remaining, setRemaining] = useState(sessionIdleSeconds);
   const lastActivity = useRef(Date.now()),
     lastSent = useRef(0);
   useEffect(() => {
@@ -302,7 +303,7 @@ function Providers({ children }) {
     setCsrf("");
     if (expired)
       setSessionMessage(
-        "You were signed out after two minutes of inactivity. Please sign in again.",
+        "You were signed out after 15 minutes of inactivity. Please sign in again.",
       );
   }, []);
   useEffect(() => {
@@ -335,7 +336,9 @@ function Providers({ children }) {
       const now = Date.now(),
         left = Math.max(
           0,
-          Math.ceil((120000 - (now - lastActivity.current)) / 1000),
+          Math.ceil(
+            (sessionIdleSeconds * 1000 - (now - lastActivity.current)) / 1000,
+          ),
         );
       setRemaining(left);
       if (!left) {

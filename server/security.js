@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
 import { Session, User, Audit } from "./models.js";
+const SESSION_IDLE_MS = 15 * 60 * 1000;
 export const hash = (value) =>
   crypto.createHash("sha256").update(value).digest("hex");
 export const randomToken = () => crypto.randomBytes(32).toString("hex");
@@ -67,7 +68,7 @@ export function authTools(config) {
     secure: config.production,
     sameSite: "strict",
     path: "/",
-    maxAge: 300000,
+    maxAge: SESSION_IDLE_MS,
   };
   const csrfFor = (sid) =>
     crypto
@@ -79,7 +80,7 @@ export function authTools(config) {
       subject: String(user._id),
       issuer: "seithi-thoon",
       audience: "seithi-thoon-web",
-      expiresIn: "5m",
+      expiresIn: "15m",
       algorithm: "HS256",
     });
     res.cookie(cookieName, token, cookieOptions);
@@ -114,7 +115,7 @@ export function authTools(config) {
       if (
         !session ||
         +session.expiresAt < Date.now() ||
-        Date.now() - +session.lastActivity >= 120000
+        Date.now() - +session.lastActivity >= SESSION_IDLE_MS
       )
         throw fail(401, "Your session expired. Please sign in again.");
       const user = await User.findById(payload.sub);
