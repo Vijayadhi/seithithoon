@@ -93,7 +93,7 @@ export function authTools(config) {
       _id: sid,
       userId: user._id,
       lastActivity: now,
-      expiresAt: new Date(+now + 8 * 3600000),
+      expiresAt: new Date(+now + SESSION_IDLE_MS),
       csrfHash: hash(csrfToken),
       version: user.tokenVersion,
     });
@@ -147,6 +147,7 @@ export function authTools(config) {
       // Only requests explicitly triggered by interaction extend the idle window.
       if (req.get("X-User-Activity") === "1") {
         session.lastActivity = new Date();
+        session.expiresAt = new Date(+session.lastActivity + SESSION_IDLE_MS);
         await session.save();
         issue(res, user, session._id);
       }

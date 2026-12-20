@@ -379,6 +379,10 @@ test("JWT and server sessions expire after fifteen minutes of inactivity", async
         .lastActivity <
       5000,
   );
+  const renewed = await Session.findOne({ userId: user._id }).sort({
+    lastActivity: -1,
+  });
+  assert.ok(+renewed.expiresAt - Date.now() > 895000);
 });
 test("admin-created member receives unique credentials and cannot bypass the first-login password change", async () => {
   let req = post(admin, "/api/admin/users", adminCsrf);
